@@ -339,6 +339,21 @@ class SocialRepositoryImpl @Inject constructor(
         } 
     }
 
+    override fun dismissSuggestion(userId: String): Flow<Resource<Boolean>> = flow {
+        try {
+            emit(Resource.Loading())
+            val response = socialApi.dismissSuggestion(userId)
+            if (response.isSuccessful) {
+                emit(Resource.Success(true))
+            } else {
+                emit(Resource.Error("Could not dismiss suggestion"))
+            }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            emit(Resource.Error(e.message ?: "Offline"))
+        }
+    }
+
     override fun viewPost(postId: String): Flow<Resource<Boolean>> = flow {
         try {
             val response = socialApi.viewPost(postId)

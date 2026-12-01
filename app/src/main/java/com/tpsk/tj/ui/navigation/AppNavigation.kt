@@ -60,11 +60,13 @@ fun AppNavigation(
                 if (!tabArg.isNullOrEmpty()) {
                     val tabIndex = when(tabArg) {
                         "social" -> 1
-                        "scroll" -> 2
-                        "jobs" -> 3
-                        "mingle" -> 4
-                        "stream" -> 5
-                        "ride" -> 6
+                        "nearby" -> 2
+                        "news" -> 3
+                        "scroll" -> 5
+                        "jobs" -> 6
+                        "mingle" -> 7
+                        "stream" -> 8
+                        "ride" -> 9
                         else -> 0
                     }
                     viewModel.setSelectedBottomItem(tabIndex)
@@ -320,6 +322,20 @@ fun AppNavigation(
             com.tpsk.tj.chat.ui.screens.ChatRequestsScreen(
                 navController = navController,
                 onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Cars.route) {
+            com.tpsk.tj.cars.ui.screens.CarsScreen(
+                onBack = { navController.popBackStack() },
+                onChatSeller = { sellerName -> }
+            )
+        }
+
+        composable(Screen.Books.route) {
+            com.tpsk.tj.books.ui.screens.BooksScreen(
+                onBack = { navController.popBackStack() },
+                onChatSeller = { sellerName -> }
             )
         }
     }

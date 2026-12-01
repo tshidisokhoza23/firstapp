@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -126,22 +127,53 @@ fun MediaTabScreen(
             }
         )
 
-        // Social Feed Floating Action Button (FAB)
-        FloatingActionButton(
-            onClick = { navController.navigate(Screen.CreatePost.createRoute()) },
+        // Stacked Floating Action Buttons (Scroll & Compose)
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 20.dp)
-                .size(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = Color.White
+                .padding(end = 12.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.End
         ) {
-            Icon(
-                imageVector = Icons.Default.Edit,
-                contentDescription = "Create Post",
-                modifier = Modifier.size(24.dp)
-            )
+            // Top FAB: Scroll (Video/Reels)
+            FloatingActionButton(
+                onClick = { navController.navigate(Screen.Main.createRoute(tab = "scroll")) },
+                modifier = Modifier.size(46.dp),
+                shape = RoundedCornerShape(14.dp),
+                containerColor = Color(0xD1181C24),
+                contentColor = Color.White,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 2.dp,
+                    pressedElevation = 4.dp
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Videocam,
+                    contentDescription = "Scroll Reels",
+                    modifier = Modifier.size(20.dp),
+                    tint = Color.White
+                )
+            }
+
+            // Bottom FAB: Compose (Pencil)
+            FloatingActionButton(
+                onClick = { navController.navigate(Screen.CreatePost.createRoute()) },
+                modifier = Modifier.size(46.dp),
+                shape = RoundedCornerShape(14.dp),
+                containerColor = Color(0xFF0077D6).copy(alpha = 0.82f),
+                contentColor = Color.White,
+                elevation = FloatingActionButtonDefaults.elevation(
+                    defaultElevation = 2.dp,
+                    pressedElevation = 4.dp
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Create Post",
+                    modifier = Modifier.size(20.dp),
+                    tint = Color.White
+                )
+            }
         }
     }
 }

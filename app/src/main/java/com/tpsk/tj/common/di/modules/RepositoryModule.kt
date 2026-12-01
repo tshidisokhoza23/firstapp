@@ -42,6 +42,10 @@ import com.tpsk.tj.vocab.domain.repository.LessonRepository
 import com.tpsk.tj.vocab.domain.repository.UserRepository
 import com.tpsk.tj.mingle.data.repository.MingleRepositoryImpl
 import com.tpsk.tj.mingle.domain.repository.MingleRepository
+import com.tpsk.tj.cars.data.CarsRepository
+import com.tpsk.tj.cars.data.CarsRepositoryImpl
+import com.tpsk.tj.books.data.BooksRepository
+import com.tpsk.tj.books.data.BooksRepositoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -124,4 +128,12 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindNewsRepository(impl: NewsRepositoryImpl): NewsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCarsRepository(impl: CarsRepositoryImpl): CarsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBooksRepository(impl: BooksRepositoryImpl): BooksRepository
 }

@@ -98,8 +98,8 @@ fun ChatsListScreen(
                 when(initialTab.lowercase()) {
                     "chats" -> 0
                     "channels" -> 1
-                    "nearby", "jobs" -> 2
-                    "members", "rewards" -> 3
+                    "members" -> 2
+                    "broadcasts", "announcements" -> 3
                     else -> 0
                 }
             } else {
@@ -113,8 +113,8 @@ fun ChatsListScreen(
             val idx = when(initialTab.lowercase()) {
                 "chats" -> 0
                 "channels" -> 1
-                "nearby", "jobs" -> 2
-                "members", "rewards" -> 3
+                "members" -> 2
+                "broadcasts", "announcements" -> 3
                 else -> 0
             }
             selectedTabItem = idx
@@ -187,8 +187,8 @@ fun ChatsListScreen(
     val tabs = listOf(
         ChatFilterTab.CHATS.label,
         ChatFilterTab.CHANNELS.label,
-        ChatFilterTab.NEARBY.label,
-        ChatFilterTab.MEMBERS.label
+        ChatFilterTab.MEMBERS.label,
+        ChatFilterTab.BROADCASTS.label
     )
 
     val pagerState = androidx.compose.foundation.pager.rememberPagerState(
@@ -314,9 +314,9 @@ fun ChatsListScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         tabs.forEachIndexed { index, title ->
                             val isSelected = selectedTabItem == index
@@ -326,7 +326,10 @@ fun ChatsListScreen(
                                 onClick = {
                                     selectedTabItem = index
                                     chatViewModel.setActiveSubTab(index)
-                                }
+                                },
+                                modifier = Modifier.weight(1f, fill = false),
+                                horizontalPadding = 10.dp,
+                                fontSize = 12.sp
                             )
                         }
                     }
@@ -467,35 +470,6 @@ fun ChatsListScreen(
                         }
                         2 -> {
                             ListItem(
-                                headlineContent = { Text("My Posts", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
-                                leadingContent = { Icon(Icons.Default.EditNote, null, tint = Color(0xFF00B4D8)) },
-                                modifier = Modifier.clickable { 
-                                    showTopMoreSheet = false
-                                    navController.navigate(Screen.MyNearbyPosts.route) 
-                                },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                            )
-                            ListItem(
-                                headlineContent = { Text("Message Requests", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
-                                leadingContent = { Icon(Icons.Default.MarkEmailUnread, null, tint = Color(0xFF00B4D8)) },
-                                modifier = Modifier.clickable { 
-                                    showTopMoreSheet = false
-                                    navController.navigate(Screen.ChatRequests.route) 
-                                },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                            )
-                            ListItem(
-                                headlineContent = { Text("Switch Location / Area", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
-                                leadingContent = { Icon(Icons.Default.Place, null, tint = Color(0xFF00B4D8)) },
-                                modifier = Modifier.clickable { 
-                                    showTopMoreSheet = false
-                                    openNearbyCityPickerTrigger++
-                                },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                            )
-                        }
-                        3 -> {
-                            ListItem(
                                 headlineContent = { Text("Start New Group", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
                                 leadingContent = { Icon(Icons.Default.GroupAdd, null, tint = MaterialTheme.colorScheme.primary) },
                                 modifier = Modifier.clickable { 
@@ -510,6 +484,16 @@ fun ChatsListScreen(
                                 modifier = Modifier.clickable {  
                                     showTopMoreSheet = false
                                     navController.navigate(Screen.Wallet.route) 
+                                },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                            )
+                        }
+                        3 -> {
+                            ListItem(
+                                headlineContent = { Text("Announcements", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
+                                leadingContent = { Icon(Icons.Default.Campaign, null, tint = Color(0xFF00B4D8)) },
+                                modifier = Modifier.clickable { 
+                                    showTopMoreSheet = false
                                 },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                             )
@@ -708,13 +692,6 @@ fun ChatsListScreen(
                             }
                         }
                         2 -> {
-                            com.tpsk.tj.chat.nearby.ui.NearbyTabScreen(
-                                navController = navController,
-                                bottomPadding = bottomPadding,
-                                showCityPickerTrigger = openNearbyCityPickerTrigger
-                            )
-                        }
-                        3 -> {
                             var selectedMembershipForUnlock by remember { mutableStateOf<MembershipItem?>(null) }
                             var subscribedSuccessItem by remember { mutableStateOf<MembershipItem?>(null) }
                             val activity = context as? android.app.Activity
@@ -728,7 +705,7 @@ fun ChatsListScreen(
                                     MembershipItem(
                                         id = "free_community_group",
                                         title = "TJ General Community",
-                                        description = "Official open community group for all FirstApp members.",
+                                        description = "Connect with people across SA.",
                                         isMonetized = false,
                                         priceCents = 0L,
                                         memberCount = 1420,
@@ -739,8 +716,8 @@ fun ChatsListScreen(
                                     ),
                                     MembershipItem(
                                         id = "vip_creators_tier1",
-                                        title = "VIP Creators Hub (Tier 1)",
-                                        description = "Exclusive host broadcasts and private member chat room.",
+                                        title = "VIP Creators Hub",
+                                        description = "For content creators, artists and influencers.",
                                         isMonetized = true,
                                         priceCents = 5000L,
                                         memberCount = 185,
@@ -751,8 +728,8 @@ fun ChatsListScreen(
                                     ),
                                     MembershipItem(
                                         id = "pro_traders_tier2",
-                                        title = "Pro Traders Hub (Tier 2)",
-                                        description = "Premium signals, direct creator chat, and VIP member badge.",
+                                        title = "Pro Traders Hub",
+                                        description = "Trade, learn and grow together with pro traders.",
                                         isMonetized = true,
                                         priceCents = 9000L,
                                         memberCount = 92,
@@ -763,8 +740,8 @@ fun ChatsListScreen(
                                     ),
                                     MembershipItem(
                                         id = "executive_mastermind_tier3",
-                                        title = "Executive Analysis Desk (Tier 3)",
-                                        description = "Top-tier insider access, priority host Q&A, and custom signals.",
+                                        title = "Executive Analysis Desk",
+                                        description = "In-depth analysis, insights and strategy.",
                                         isMonetized = true,
                                         priceCents = 17000L,
                                         memberCount = 38,
@@ -774,28 +751,16 @@ fun ChatsListScreen(
                                         activityText = "2h ago"
                                     ),
                                     MembershipItem(
-                                        id = "mastermind_tier4",
-                                        title = "Semi-Pro Mastermind (Tier 4)",
-                                        description = "Advanced market commentary & direct creator mentorship.",
-                                        isMonetized = true,
-                                        priceCents = 35000L,
-                                        memberCount = 24,
-                                        sku = "member_sub_350",
+                                        id = "football_community",
+                                        title = "Football Community",
+                                        description = "All things football, local and international.",
+                                        isMonetized = false,
+                                        priceCents = 0L,
+                                        memberCount = 3800,
+                                        sku = null,
                                         isSubscribed = false,
-                                        creatorHandle = "mastermind_lead",
-                                        activityText = "3h ago"
-                                    ),
-                                    MembershipItem(
-                                        id = "sovereign_advisory_tier9",
-                                        title = "Sovereign Advisory (Tier 9)",
-                                        description = "Ultra-VIP private advisory desk, capped at 25 members.",
-                                        isMonetized = true,
-                                        priceCents = 1800000L,
-                                        memberCount = 12,
-                                        sku = "member_sub_18000",
-                                        isSubscribed = false,
-                                        creatorHandle = "sovereign_desk",
-                                        activityText = "1d ago"
+                                        creatorHandle = "football_lead",
+                                        activityText = "3m ago"
                                     )
                                 )
                             }
@@ -870,6 +835,11 @@ fun ChatsListScreen(
                                     }
                                 )
                             }
+                        }
+                        3 -> {
+                            com.tpsk.tj.chat.broadcasts.ui.BroadcastsTabScreen(
+                                bottomPadding = bottomPadding
+                            )
                         }
                     }
                 }

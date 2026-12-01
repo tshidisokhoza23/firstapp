@@ -128,6 +128,9 @@ interface SocialApi {
     @GET("suggested-users")
     suspend fun getSuggestedUsers(): Response<ContactsResponse>
 
+    @POST("social/suggestions/{userId}/dismiss")
+    suspend fun dismissSuggestion(@Path("userId") userId: String): Response<StatusResponse>
+
     @GET("chats/stories")
     suspend fun getStories(@Query("since") since: Long? = null): Response<StoriesResponse>
 

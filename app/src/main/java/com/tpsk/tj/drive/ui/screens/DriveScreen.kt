@@ -444,7 +444,7 @@ fun DriveDrawerContent(
                                     modifier = Modifier.padding(top = 4.dp)
                                 ) {
                                     Text(
-                                        text = if (isDriverApproved) "APPROVED DRIVER" else "PASSENGER",
+                                        text = if (isDriverApproved) "APPROVED DRIVER" else "RIDER",
                                         color = if (isDriverApproved) Color.Black else Color(0xFF607D8B),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.ExtraBold,
@@ -494,7 +494,7 @@ fun DriveDrawerContent(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                if (isDriverMode) "SWITCH TO RIDE" else "SWITCH TO DRIVE", 
+                                if (isDriverMode) "SWITCH TO RIDER" else "SWITCH TO DRIVER", 
                                 fontWeight = FontWeight.Black, 
                                 fontSize = 16.sp
                             )
@@ -2210,7 +2210,7 @@ fun DriverDashboard(
             TopAppBar(
                 title = { 
                     Column {
-                        Text("TJ Drive", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("TJ Driver", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
                             if (isOnline) "Receiving requests" else "Currently offline",
                             style = MaterialTheme.typography.labelSmall,

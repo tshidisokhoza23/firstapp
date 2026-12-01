@@ -102,7 +102,7 @@ class FirstAppFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     private fun handleRideUpdate(data: Map<String, String>, openDrive: Boolean = false) {
-        val title = data["title"] ?: "TJ Ride"
+        val title = data["title"] ?: "TJ Rider"
         val body = data["body"] ?: "Your ride was updated"
         
         // Stop any ringing if this trip is updated or cancelled

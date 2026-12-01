@@ -357,7 +357,8 @@ fun ShortItem(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(bottom = 32.dp, end = 12.dp),
+                    .navigationBarsPadding()
+                    .padding(bottom = 28.dp, end = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -458,7 +459,8 @@ fun ShortItem(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 12.dp, bottom = 24.dp, end = 80.dp)
+                    .navigationBarsPadding()
+                    .padding(start = 12.dp, bottom = 28.dp, end = 80.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -526,8 +528,9 @@ fun ShortItem(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(30.dp) 
+                        .height(16.dp) 
                         .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
                         .pointerInput(duration) {
                             detectDragGestures(
                                 onDragStart = { offset ->
@@ -556,15 +559,15 @@ fun ShortItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(if (isScrubbing) 6.dp else 2.dp)
-                            .align(Alignment.Center)
-                            .background(Color.White.copy(alpha = 0.2f))
+                            .align(Alignment.BottomCenter)
+                            .background(Color.White.copy(alpha = 0.25f))
                     )
                     // Progress Fill
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(displayProgress.coerceIn(0f, 1f))
                             .height(if (isScrubbing) 6.dp else 2.dp)
-                            .align(Alignment.CenterStart)
+                            .align(Alignment.BottomStart)
                             .background(if (isScrubbing) Color.White else AppAccent)
                     )
                 }

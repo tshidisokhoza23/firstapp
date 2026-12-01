@@ -350,7 +350,8 @@ fun MediaScreen(
                             onCategorySelected = onCategorySelected,
                             selectedQualityMode = selectedQualityMode,
                             onQualityModeSelected = onQualityModeSelected,
-                            onContestsClick = onContestsClick
+                            onContestsClick = onContestsClick,
+                            mediaViewModel = mediaViewModel
                         )
                     }
                 }
@@ -660,8 +661,12 @@ fun MainFeedSection(
     selectedQualityMode: String = "balanced",
     onQualityModeSelected: (String) -> Unit = {},
     onContestsClick: () -> Unit = {},
-    bottomPadding: androidx.compose.ui.unit.Dp = 0.dp
+    bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    mediaViewModel: MediaViewModel
 ) {
+    val suggestedUserModels by mediaViewModel.suggestedUserModels.collectAsState()
+    var unfollowUserTarget by remember { mutableStateOf<com.tpsk.tj.media.model.SuggestedUserUiModel?>(null) }
+
     Column(modifier = Modifier.fillMaxSize()) {
         // Category Chips Bar is ALWAYS rendered at the top of the feed
         CategoryChipBar(
@@ -706,6 +711,27 @@ fun MainFeedSection(
                         Text(text = "No posts yet", color = MaterialTheme.colorScheme.onBackground, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         Text(text = "Be the first to post!", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+
+                        if (suggestedUserModels.isNotEmpty()) {
+                            Spacer(Modifier.height(24.dp))
+                            com.tpsk.tj.media.ui.components.PeopleToFollowSection(
+                                suggestions = suggestedUserModels,
+                                onCardClick = { userId -> onProfileClick(userId) },
+                                onFollowClick = { user ->
+                                    if (user.isFollowed) {
+                                        unfollowUserTarget = user
+                                    } else {
+                                        mediaViewModel.followSuggestedUser(user.userId)
+                                    }
+                                },
+                                onDismissClick = { userId ->
+                                    mediaViewModel.dismissSuggestedUser(userId)
+                                },
+                                onSeeAllClick = {
+                                    // See All action
+                                }
+                            )
+                        }
                     }
                 }
                 else -> {
@@ -821,7 +847,40 @@ fun MainFeedSection(
                             onHashtagClick = onHashtagClick
                         )
                     }
-                // } -> Removing the extra bracket
+
+                // CHECK FOR SUGGESTIONS CAROUSEL INSERTION
+                val showSuggestionsTab = (selectedCategoryId == null || selectedCategoryId == "all" || selectedCategoryId == "for_you" || selectedCategoryId == "following")
+                if (showSuggestionsTab && suggestedUserModels.isNotEmpty()) {
+                    val shouldInsertHere = when {
+                        // Initial insertion immediately after 3rd post (index == 2, zero-based)
+                        posts.itemCount >= 3 && index == 2 -> true
+                        // Repeat cadence: secondary block after every 15 posts (index == 17, 32, ...)
+                        posts.itemCount >= 3 && index > 2 && (index - 2) % 15 == 0 -> true
+                        // Short feed edge case (< 3 posts): render after last available post
+                        posts.itemCount < 3 && index == posts.itemCount - 1 -> true
+                        else -> false
+                    }
+
+                    if (shouldInsertHere) {
+                        com.tpsk.tj.media.ui.components.PeopleToFollowSection(
+                            suggestions = suggestedUserModels,
+                            onCardClick = { userId -> onProfileClick(userId) },
+                            onFollowClick = { user ->
+                                if (user.isFollowed) {
+                                    unfollowUserTarget = user
+                                } else {
+                                    mediaViewModel.followSuggestedUser(user.userId)
+                                }
+                            },
+                            onDismissClick = { userId ->
+                                mediaViewModel.dismissSuggestedUser(userId)
+                            },
+                            onSeeAllClick = {
+                                // See All action
+                            }
+                        )
+                    }
+                }
             }
 
             if (posts.loadState.append is LoadState.Loading) {
@@ -833,6 +892,30 @@ fun MainFeedSection(
                     }
                 }
             }
+        }
+
+        if (unfollowUserTarget != null) {
+            val target = unfollowUserTarget!!
+            AlertDialog(
+                onDismissRequest = { unfollowUserTarget = null },
+                title = { Text("Unfollow ${target.displayName}?") },
+                text = { Text("Their posts will no longer appear in your Following feed.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            mediaViewModel.unfollowSuggestedUser(target.userId)
+                            unfollowUserTarget = null
+                        }
+                    ) {
+                        Text("Unfollow", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { unfollowUserTarget = null }) {
+                        Text("Cancel")
+                    }
+                }
+            )
         }
     }
 }

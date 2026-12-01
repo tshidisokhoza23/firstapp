@@ -88,6 +88,8 @@ fun MainScreen(
             val tabRouteName = when(item) {
                 BottomNavItem.Social -> "social"
                 BottomNavItem.Scroll -> "scroll"
+                BottomNavItem.Nearby -> "nearby"
+                BottomNavItem.News -> "news"
                 BottomNavItem.Jobs -> "jobs"
                 BottomNavItem.Mingle -> "mingle"
                 BottomNavItem.Stream -> "stream"
@@ -137,15 +139,19 @@ fun MainScreen(
         Box(modifier = Modifier.fillMaxSize().background(backgroundBrush)) {
             Scaffold(
                 bottomBar = {
-                    MainBottomNavigation(
-                        selectedRoute = currentTab.route,
-                        onTabSelected = { item: BottomNavItem ->
-                            viewModel.setSelectedBottomItem(item.index)
-                            if (item != BottomNavItem.More) {
-                                navigateToTab(item)
+                    val isScrollRoute = currentTab == BottomNavItem.Scroll
+                    val showBottomBar = !isScrollRoute && com.tpsk.tj.common.util.GlobalNavigation.isBottomBarVisible.value
+                    if (showBottomBar) {
+                        MainBottomNavigation(
+                            selectedRoute = currentTab.route,
+                            onTabSelected = { item: BottomNavItem ->
+                                viewModel.setSelectedBottomItem(item.index)
+                                if (item != BottomNavItem.More) {
+                                    navigateToTab(item)
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 },
                 containerColor = Color.Transparent
             ) { innerPadding ->
@@ -187,6 +193,41 @@ fun MainScreen(
                                 onDirectMessagesClick = { navController.navigate(Screen.MediaMessages.route) },
                                 initialShortId = initialShortId,
                                 mediaViewModel = hiltViewModel(key = "shorts_feed")
+                            )
+                            BottomNavItem.Nearby -> com.tpsk.tj.chat.nearby.ui.NearbyTabScreen(
+                                navController = navController,
+                                bottomPadding = innerPadding.calculateBottomPadding()
+                            )
+                            BottomNavItem.News -> com.tpsk.tj.media.ui.screens.NewsScreen(
+                                onBack = {
+                                    viewModel.setSelectedBottomItem(0)
+                                    navigateToTab(BottomNavItem.Chat)
+                                },
+                                onArticleClick = { article ->
+                                    navController.navigate(
+                                        Screen.NewsWebView.createRoute(
+                                            url = article.originalUrl,
+                                            title = article.title,
+                                            source = article.sourceName
+                                        )
+                                    )
+                                },
+                                onCommentsClick = { article ->
+                                    navController.navigate(
+                                        Screen.DiscussionThread.createRoute(
+                                            postId = article.id,
+                                            postTitle = article.title,
+                                            postSubtitle = "${article.sourceName} • ${article.commentCount} Comments",
+                                            authorName = article.sourceName,
+                                            authorDistance = article.category,
+                                            authorTime = article.timeAgo,
+                                            postContent = article.title
+                                        )
+                                    )
+                                },
+                                onMenuClick = {
+                                    viewModel.setSelectedBottomItem(BottomNavItem.More.index)
+                                }
                             )
                             BottomNavItem.Jobs -> com.tpsk.tj.chat.jobs.ui.screens.JobsHomeScreen(
                                 navController = navController,

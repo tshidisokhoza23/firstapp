@@ -14,16 +14,19 @@ sealed class BottomNavItem(
 ) {
     object Chat : BottomNavItem("chat_tab", "Chat", Icons.AutoMirrored.Filled.Chat, 0)
     object Social : BottomNavItem("social_tab", "Social", Icons.Default.Public, 1)
-    object Scroll : BottomNavItem("scroll_tab", "Scroll", Icons.Default.Videocam, 2)
-    object Jobs : BottomNavItem("jobs_tab", "Job", Icons.Default.Work, 3)
-    object Mingle : BottomNavItem("mingle_tab", "Friends", Icons.Outlined.AutoAwesome, 4)
-    object Stream : BottomNavItem("stream_tab", "Stream", Icons.Default.MusicNote, 5)
-    object Ride : BottomNavItem("ride_tab", "Ride", Icons.Default.DirectionsCar, 6)
-    object More : BottomNavItem("more_tab", "More", Icons.Default.MoreHoriz, 7)
+    object Nearby : BottomNavItem("nearby_tab", "Nearby", Icons.Default.LocationOn, 2)
+    object News : BottomNavItem("news_tab", "News", Icons.Default.Newspaper, 3)
+    object More : BottomNavItem("more_tab", "More", Icons.Default.MoreHoriz, 4)
+
+    object Scroll : BottomNavItem("scroll_tab", "Scroll", Icons.Default.Videocam, 5)
+    object Jobs : BottomNavItem("jobs_tab", "Job", Icons.Default.Work, 6)
+    object Mingle : BottomNavItem("mingle_tab", "Friends", Icons.Outlined.AutoAwesome, 7)
+    object Stream : BottomNavItem("stream_tab", "Stream", Icons.Default.MusicNote, 8)
+    object Ride : BottomNavItem("ride_tab", "Rider", Icons.Default.DirectionsCar, 9)
 
     companion object {
-        val items = java.util.Arrays.asList(Chat, Social, Scroll, Jobs, More)
-        val allItems = java.util.Arrays.asList(Chat, Social, Scroll, Jobs, Mingle, Stream, Ride, More)
+        val items = java.util.Arrays.asList(Chat, Social, Nearby, News, More)
+        val allItems = java.util.Arrays.asList(Chat, Social, Nearby, News, Scroll, Jobs, Mingle, Stream, Ride, More)
         
         fun fromIndex(index: Int): BottomNavItem {
             for (item in allItems) {

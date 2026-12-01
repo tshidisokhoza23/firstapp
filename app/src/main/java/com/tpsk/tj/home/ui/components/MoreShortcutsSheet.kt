@@ -45,18 +45,20 @@ fun MoreShortcutsSheet(
     onNavigate: (String) -> Unit
 ) {
     val shortcuts = java.util.Arrays.asList(
+        ShortcutItem("Rider", Icons.Default.DirectionsCar, Color(0xFF00B4D8), Screen.Ride.route, isEnabled = true),
+        ShortcutItem("Driver", Icons.Default.LocalTaxi, Color(0xFF388E8E), Screen.Drive.route, isEnabled = true),
         ShortcutItem("Friends", Icons.Outlined.AutoAwesome, Color(0xFFE91E63), Screen.Main.createRoute(tab = "mingle"), isEnabled = true),
+        ShortcutItem("Job", Icons.Default.Work, Color(0xFF00BCD4), Screen.Main.createRoute(tab = "jobs"), isEnabled = true),
         ShortcutItem("Rewards", Icons.Default.EmojiEvents, Color(0xFFFFD700), Screen.Rewards.route, isEnabled = true),
         ShortcutItem("Wallet", Icons.Default.AccountBalanceWallet, Color(0xFFFFA000), Screen.Wallet.route, isEnabled = true),
-        ShortcutItem("News", Icons.Default.Newspaper, Color(0xFF4CAF50), Screen.News.route, isEnabled = true),
         ShortcutItem("Events", Icons.Default.Event, Color(0xFFFF5722), Screen.Events.route, isEnabled = true),
         ShortcutItem("Vocab", Icons.AutoMirrored.Filled.MenuBook, Color(0xFF2196F3), Screen.Vocab.route, isEnabled = true),
         ShortcutItem("Stream", Icons.Default.MusicNote, Color(0xFF9C27B0), Screen.Stream.route, isEnabled = true),
-        ShortcutItem("Ride", Icons.Default.DirectionsCar, Color(0xFF00BCD4), Screen.Ride.route, isEnabled = true),
-        ShortcutItem("Drive", Icons.Default.LocalTaxi, Color(0xFF388E8E), Screen.Drive.route, isEnabled = true),
         ShortcutItem("Rent", Icons.Default.Apartment, Color(0xFF7E57C2), Screen.Rent.route, isEnabled = true),
         ShortcutItem("Services", Icons.Default.HomeRepairService, Color(0xFF26A69A), Screen.Services.route, isEnabled = true),
         ShortcutItem("Market", Icons.Default.Storefront, Color(0xFFFF7043), Screen.Market.route, isEnabled = true),
+        ShortcutItem("Cars", Icons.Default.DirectionsCar, Color(0xFF00BCD4), Screen.Cars.route, isEnabled = true),
+        ShortcutItem("Books", Icons.AutoMirrored.Filled.MenuBook, Color(0xFF2196F3), Screen.Books.route, isEnabled = true),
         ShortcutItem("Stokvel", Icons.Default.Groups, Color(0xFF673AB7), Screen.Stokvel.route, isEnabled = true)
     )
 

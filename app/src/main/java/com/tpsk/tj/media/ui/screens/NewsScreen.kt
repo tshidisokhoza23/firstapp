@@ -1,6 +1,7 @@
 package com.tpsk.tj.media.ui.screens
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,6 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.ThumbUp
@@ -28,6 +31,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.tpsk.tj.common.data.ads.AdUnitConfig
+import com.tpsk.tj.home.ui.components.AppLogo
+import com.tpsk.tj.home.ui.components.MoreShortcutsSheet
 import com.tpsk.tj.media.ui.viewmodel.NewsViewModel
 import com.tpsk.tj.media.util.NewsCustomTabsHelper
 
@@ -53,7 +58,8 @@ sealed interface NewsFeedItem {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewsScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    onMenuClick: (() -> Unit)? = null,
     onArticleClick: (NewsArticle) -> Unit = {},
     onCommentsClick: (NewsArticle) -> Unit = {},
     onShareToChat: (NewsArticle) -> Unit = {},
@@ -64,12 +70,35 @@ fun NewsScreen(
     val isLoading by newsViewModel.isLoading.collectAsState()
     val isPaginationLoading by newsViewModel.isPaginationLoading.collectAsState()
 
+    var isSearchActive by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var showTopMoreSheet by remember { mutableStateOf(false) }
+
     val listState = rememberLazyListState()
+
+    val filteredFeedItems by remember(feedItems, searchQuery) {
+        derivedStateOf {
+            if (searchQuery.isBlank()) {
+                feedItems
+            } else {
+                feedItems.filter { item ->
+                    when (item) {
+                        is NewsFeedItem.ArticleItem -> {
+                            item.article.title.contains(searchQuery, ignoreCase = true) ||
+                            item.article.summary.contains(searchQuery, ignoreCase = true) ||
+                            item.article.sourceName.contains(searchQuery, ignoreCase = true)
+                        }
+                        is NewsFeedItem.AdSlotItem -> true
+                    }
+                }
+            }
+        }
+    }
 
     val shouldLoadMore by remember {
         derivedStateOf {
             val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf false
-            lastVisibleItem.index >= feedItems.size - 4
+            lastVisibleItem.index >= filteredFeedItems.size - 4
         }
     }
 
@@ -79,105 +108,189 @@ fun NewsScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text("News", fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { /* Search */ }) {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            if (isLoading && feedItems.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = Color(0xFF00B4D8))
-                }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 80.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    itemsIndexed(feedItems, key = { index, item ->
-                        when (item) {
-                            is NewsFeedItem.ArticleItem -> "article_${item.article.id}"
-                            is NewsFeedItem.AdSlotItem -> "news_ad_${item.slotIndex}"
-                        }
-                    }) { _, item ->
-                        when (item) {
-                            is NewsFeedItem.ArticleItem -> {
-                                val article = item.article
-                                NewsCard(
-                                    article = article,
-                                    onArticleClick = {
-                                        NewsCustomTabsHelper.launchNewsUrl(context, article.originalUrl) {
-                                            onArticleClick(article)
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = {
+                Box(modifier = Modifier.background(Color.Transparent).statusBarsPadding()) {
+                    if (isSearchActive) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(64.dp),
+                            color = MaterialTheme.colorScheme.background,
+                            tonalElevation = 4.dp
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                TextField(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = { Text("Search news...", color = Color.Gray) },
+                                    leadingIcon = {
+                                        IconButton(onClick = {
+                                            isSearchActive = false
+                                            searchQuery = ""
+                                        }) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                                contentDescription = "Back",
+                                                tint = MaterialTheme.colorScheme.onSurface
+                                            )
                                         }
                                     },
-                                    onCommentsClick = { onCommentsClick(article) },
-                                    onLike = { newsViewModel.toggleLike(article.id) },
-                                    onShareToChat = {
-                                        onShareToChat(article)
-                                        val sendIntent = Intent().apply {
-                                            action = Intent.ACTION_SEND
-                                            putExtra(
-                                                Intent.EXTRA_TEXT,
-                                                "${article.title}\n${article.sourceName} • ${article.timeAgo}\n${article.originalUrl}\nRead on TJ News!"
-                                            )
-                                            type = "text/plain"
+                                    trailingIcon = {
+                                        if (searchQuery.isNotEmpty()) {
+                                            IconButton(onClick = { searchQuery = "" }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = "Clear",
+                                                    tint = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            }
                                         }
-                                        context.startActivity(Intent.createChooser(sendIntent, "Share to Chat"))
-                                    }
-                                )
-                            }
-                            is NewsFeedItem.AdSlotItem -> {
-                                com.tpsk.tj.common.ui.components.FeedNativeAd(
-                                    adUnitId = AdUnitConfig.NATIVE_POSTS_ID,
-                                    slotKey = "news-ad-${item.slotIndex}",
-                                    layoutResId = com.tpsk.tj.R.layout.native_ad_news,
-                                    modifier = Modifier.padding(vertical = 4.dp)
+                                    },
+                                    singleLine = true,
+                                    colors = TextFieldDefaults.colors(
+                                        focusedContainerColor = Color.Transparent,
+                                        unfocusedContainerColor = Color.Transparent,
+                                        cursorColor = MaterialTheme.colorScheme.primary,
+                                        focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                                        unfocusedTextColor = MaterialTheme.colorScheme.onBackground
+                                    )
                                 )
                             }
                         }
+                    } else {
+                        CenterAlignedTopAppBar(
+                            title = {
+                                AppLogo(size = 36.dp)
+                            },
+                            navigationIcon = {
+                                IconButton(onClick = {
+                                    if (onMenuClick != null) {
+                                        onMenuClick()
+                                    } else {
+                                        showTopMoreSheet = true
+                                    }
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Menu,
+                                        contentDescription = "Menu",
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            },
+                            actions = {
+                                IconButton(onClick = { isSearchActive = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Search,
+                                        contentDescription = "Search",
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            },
+                            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                                containerColor = Color.Transparent
+                            )
+                        )
                     }
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.background
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                if (isLoading && feedItems.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Color(0xFF00B4D8))
+                    }
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 80.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        itemsIndexed(filteredFeedItems, key = { index, item ->
+                            when (item) {
+                                is NewsFeedItem.ArticleItem -> "article_${item.article.id}"
+                                is NewsFeedItem.AdSlotItem -> "news_ad_${item.slotIndex}"
+                            }
+                        }) { _, item ->
+                            when (item) {
+                                is NewsFeedItem.ArticleItem -> {
+                                    val article = item.article
+                                    NewsCard(
+                                        article = article,
+                                        onArticleClick = {
+                                            NewsCustomTabsHelper.launchNewsUrl(context, article.originalUrl) {
+                                                onArticleClick(article)
+                                            }
+                                        },
+                                        onCommentsClick = { onCommentsClick(article) },
+                                        onLike = { newsViewModel.toggleLike(article.id) },
+                                        onShareToChat = {
+                                            onShareToChat(article)
+                                            val sendIntent = Intent().apply {
+                                                action = Intent.ACTION_SEND
+                                                putExtra(
+                                                    Intent.EXTRA_TEXT,
+                                                    "${article.title}\n${article.sourceName} • ${article.timeAgo}\n${article.originalUrl}\nRead on TJ News!"
+                                                )
+                                                type = "text/plain"
+                                            }
+                                            context.startActivity(Intent.createChooser(sendIntent, "Share to Chat"))
+                                        }
+                                    )
+                                }
+                                is NewsFeedItem.AdSlotItem -> {
+                                    com.tpsk.tj.common.ui.components.FeedNativeAd(
+                                        adUnitId = AdUnitConfig.NATIVE_POSTS_ID,
+                                        slotKey = "news-ad-${item.slotIndex}",
+                                        layoutResId = com.tpsk.tj.R.layout.native_ad_news,
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
 
-                    if (isPaginationLoading) {
-                        item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = Color(0xFF00B4D8), modifier = Modifier.size(28.dp))
+                        if (isPaginationLoading) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(color = Color(0xFF00B4D8), modifier = Modifier.size(28.dp))
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+
+        if (showTopMoreSheet) {
+            MoreShortcutsSheet(
+                isVisible = true,
+                onDismiss = { showTopMoreSheet = false },
+                onNavigate = { route ->
+                    showTopMoreSheet = false
+                    // Handle navigation if needed
+                }
+            )
         }
     }
 }

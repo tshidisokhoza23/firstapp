@@ -63,6 +63,55 @@ class MediaViewModel @Inject constructor(
     private val _adsLoaded = MutableStateFlow(false)
     val adsLoaded: StateFlow<Boolean> = _adsLoaded.asStateFlow()
 
+    private val _suggestedUserModels = MutableStateFlow<List<SuggestedUserUiModel>>(
+        listOf(
+            SuggestedUserUiModel(
+                userId = "dummy_user_1",
+                displayName = "Kagiso Molefe",
+                username = "kagiso_m",
+                avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+                mutualConnectionsText = "Followed by Sarah + 4 others",
+                isFollowed = false
+            ),
+            SuggestedUserUiModel(
+                userId = "dummy_user_2",
+                displayName = "Thabo Ndlovu",
+                username = "thabo_dev",
+                avatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
+                mutualConnectionsText = "Followed by Sipho + 2 others",
+                isFollowed = false
+            ),
+            SuggestedUserUiModel(
+                userId = "dummy_user_3",
+                displayName = "Zinhle Dlamini",
+                username = "zinhle_art",
+                avatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
+                mutualConnectionsText = "Suggested for you",
+                isFollowed = false
+            ),
+            SuggestedUserUiModel(
+                userId = "dummy_user_4",
+                displayName = "Lethabo Nkosi",
+                username = "lethabo_tech",
+                avatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
+                mutualConnectionsText = "Followed by Lerato + 1 other",
+                isFollowed = false
+            ),
+            SuggestedUserUiModel(
+                userId = "dummy_user_5",
+                displayName = "Nomvula Khumalo",
+                username = "nomvula_k",
+                avatarUrl = "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150",
+                mutualConnectionsText = "Suggested for you",
+                isFollowed = false
+            )
+        )
+    )
+    val suggestedUserModels: StateFlow<List<SuggestedUserUiModel>> = _suggestedUserModels.asStateFlow()
+
+    private val inFlightUserIds = MutableStateFlow<Set<String>>(emptySet())
+    private val dismissedUserIds = mutableSetOf<String>()
+
     private val _isGlobalPlaybackPaused = MutableStateFlow(false)
     val isGlobalPlaybackPaused: StateFlow<Boolean> = _isGlobalPlaybackPaused.asStateFlow()
 
@@ -262,10 +311,206 @@ class MediaViewModel @Inject constructor(
     fun fetchSuggestedUsers() {
         viewModelScope.launch {
             socialRepository.getSuggestedUsers().collect { res ->
-                if (res is Resource.Success) {
-                    _uiState.update { it.copy(suggestedUsers = res.data ?: emptyList()) }
+                val currentUserId = try {
+                    com.tpsk.tj.common.util.ContextProvider.context.getSharedPreferences("session", android.content.Context.MODE_PRIVATE).getString("user_id", "")
+                } catch(_: Exception) { "" }
+
+                val rawList = if (res is Resource.Success && !res.data.isNullOrEmpty()) {
+                    res.data!!
+                } else {
+                    emptyList()
+                }
+
+                _uiState.update { it.copy(suggestedUsers = rawList) }
+
+                val mapped = rawList
+                    .filter { contact ->
+                        contact.id != currentUserId &&
+                        !contact.isFollowing &&
+                        !dismissedUserIds.contains(contact.id)
+                    }
+                    .distinctBy { it.id }
+                    .map { contact ->
+                        SuggestedUserUiModel(
+                            userId = contact.id,
+                            displayName = contact.displayName.ifBlank { contact.username },
+                            username = contact.username,
+                            avatarUrl = contact.avatarUrl,
+                            mutualConnectionsText = if (!contact.bio.isNullOrBlank()) contact.bio else "Suggested for you",
+                            isFollowed = contact.isFollowing,
+                            isRequested = false,
+                            isPrivate = false,
+                            isFollowInFlight = inFlightUserIds.value.contains(contact.id)
+                        )
+                    }
+
+                if (mapped.isNotEmpty()) {
+                    _suggestedUserModels.value = mapped
+                } else {
+                    val dummyDefaults = listOf(
+                        SuggestedUserUiModel(
+                            userId = "dummy_user_1",
+                            displayName = "Kagiso Molefe",
+                            username = "kagiso_m",
+                            avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+                            mutualConnectionsText = "Followed by Sarah + 4 others",
+                            isFollowed = false
+                        ),
+                        SuggestedUserUiModel(
+                            userId = "dummy_user_2",
+                            displayName = "Thabo Ndlovu",
+                            username = "thabo_dev",
+                            avatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
+                            mutualConnectionsText = "Followed by Sipho + 2 others",
+                            isFollowed = false
+                        ),
+                        SuggestedUserUiModel(
+                            userId = "dummy_user_3",
+                            displayName = "Zinhle Dlamini",
+                            username = "zinhle_art",
+                            avatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
+                            mutualConnectionsText = "Suggested for you",
+                            isFollowed = false
+                        ),
+                        SuggestedUserUiModel(
+                            userId = "dummy_user_4",
+                            displayName = "Lethabo Nkosi",
+                            username = "lethabo_tech",
+                            avatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
+                            mutualConnectionsText = "Followed by Lerato + 1 other",
+                            isFollowed = false
+                        ),
+                        SuggestedUserUiModel(
+                            userId = "dummy_user_5",
+                            displayName = "Nomvula Khumalo",
+                            username = "nomvula_k",
+                            avatarUrl = "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150",
+                            mutualConnectionsText = "Suggested for you",
+                            isFollowed = false
+                        )
+                    )
+                    _suggestedUserModels.value = dummyDefaults.filter { !dismissedUserIds.contains(it.userId) }
                 }
             }
+        }
+    }
+
+    fun followSuggestedUser(userId: String) {
+        if (inFlightUserIds.value.contains(userId)) return // Debounce / In-flight guard
+
+        val currentList = _suggestedUserModels.value
+        val target = currentList.firstOrNull { it.userId == userId } ?: return
+        val wasFollowed = target.isFollowed
+        val wasRequested = target.isRequested
+
+        // Optimistic UI Update
+        inFlightUserIds.update { it + userId }
+        _suggestedUserModels.update { list ->
+            list.map { item ->
+                if (item.userId == userId) {
+                    if (item.isPrivate) {
+                        item.copy(isRequested = true, isFollowInFlight = true)
+                    } else {
+                        item.copy(isFollowed = true, isFollowInFlight = true)
+                    }
+                } else item
+            }
+        }
+
+        viewModelScope.launch {
+            socialRepository.updateAuthorFollowStatusLocally(userId, true)
+            socialRepository.followUser(userId).collect { resource ->
+                inFlightUserIds.update { it - userId }
+                if (resource is Resource.Success) {
+                    _suggestedUserModels.update { list ->
+                        list.map { item ->
+                            if (item.userId == userId) {
+                                item.copy(isFollowInFlight = false)
+                            } else item
+                        }
+                    }
+                    _toastMessage.value = "Followed user"
+                } else if (resource is Resource.Error) {
+                    // Rollback on Failure
+                    socialRepository.updateAuthorFollowStatusLocally(userId, false)
+                    _suggestedUserModels.update { list ->
+                        list.map { item ->
+                            if (item.userId == userId) {
+                                item.copy(
+                                    isFollowed = wasFollowed,
+                                    isRequested = wasRequested,
+                                    isFollowInFlight = false
+                                )
+                            } else item
+                        }
+                    }
+                    _toastMessage.value = "Couldn't update follow status. Try again."
+                }
+            }
+        }
+    }
+
+    fun unfollowSuggestedUser(userId: String) {
+        if (inFlightUserIds.value.contains(userId)) return // Debounce guard
+
+        val currentList = _suggestedUserModels.value
+        val target = currentList.firstOrNull { it.userId == userId } ?: return
+        val wasFollowed = target.isFollowed
+        val wasRequested = target.isRequested
+
+        // Optimistic UI Update
+        inFlightUserIds.update { it + userId }
+        _suggestedUserModels.update { list ->
+            list.map { item ->
+                if (item.userId == userId) {
+                    item.copy(isFollowed = false, isRequested = false, isFollowInFlight = true)
+                } else item
+            }
+        }
+
+        viewModelScope.launch {
+            socialRepository.updateAuthorFollowStatusLocally(userId, false)
+            socialRepository.unfollowUser(userId).collect { resource ->
+                inFlightUserIds.update { it - userId }
+                if (resource is Resource.Success) {
+                    _suggestedUserModels.update { list ->
+                        list.map { item ->
+                            if (item.userId == userId) {
+                                item.copy(isFollowInFlight = false)
+                            } else item
+                        }
+                    }
+                    _toastMessage.value = "Unfollowed user"
+                } else if (resource is Resource.Error) {
+                    // Rollback on Failure
+                    socialRepository.updateAuthorFollowStatusLocally(userId, true)
+                    _suggestedUserModels.update { list ->
+                        list.map { item ->
+                            if (item.userId == userId) {
+                                item.copy(
+                                    isFollowed = wasFollowed,
+                                    isRequested = wasRequested,
+                                    isFollowInFlight = false
+                                )
+                            } else item
+                        }
+                    }
+                    _toastMessage.value = "Couldn't update follow status. Try again."
+                }
+            }
+        }
+    }
+
+    fun dismissSuggestedUser(userId: String) {
+        // Immediately remove card locally
+        dismissedUserIds.add(userId)
+        _suggestedUserModels.update { list ->
+            list.filterNot { it.userId == userId }
+        }
+
+        // Background API call
+        viewModelScope.launch {
+            socialRepository.dismissSuggestion(userId).collect { /* Silent background */ }
         }
     }
 

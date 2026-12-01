@@ -21,10 +21,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.zIndex
+import com.tpsk.tj.home.ui.components.AppLogo
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -32,6 +35,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -107,316 +111,399 @@ fun NearbyTabScreen(
         }
     }
 
+    var isSearchActive by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    androidx.activity.compose.BackHandler(enabled = isSearchActive || showNearbyDrawerSheet) {
+        if (isSearchActive) {
+            isSearchActive = false
+            searchQuery = ""
+        } else {
+            showNearbyDrawerSheet = false
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 20.dp + bottomPadding)
-        ) {
-            // Item 1: Location Warning Banner if GPS is Off
-            if (!uiState.isGpsEnabled) {
-                item(key = "gps_warning_banner") {
-                    Surface(
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.LocationOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Turn on device location to see live posts.",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = {
-                                runCatching {
-                                    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                                }
-                            }) {
-                                Text("Turn On", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Item 2: Radar Header Section
-            item(key = "radar_header") {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zIndex(1f),
+                color = MaterialTheme.colorScheme.background,
+                tonalElevation = 0.dp
+            ) {
                 Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp, bottom = 12.dp)
+                    modifier = Modifier.statusBarsPadding()
                 ) {
-                    // Radar Badge Icon (Centered & clean)
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF0F2B36)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Radar,
-                            contentDescription = "Radar",
-                            tint = Color(0xFF00B4D8),
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text(
-                        text = "Nearby",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = "Discover what's happening around you",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Location / Radius Chip Switcher
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.clickable { showRadiusPickerSheet = true }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.LocationOn,
-                                contentDescription = null,
-                                tint = Color(0xFF00B4D8),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "📍 ${uiState.coarseAreaName} • Within ${uiState.radiusKm} km ▾",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Item 3: Empty Area State or Feed Posts List
-            if (uiState.posts.isEmpty()) {
-                item(key = "empty_state") {
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 24.dp),
-                        contentAlignment = Alignment.Center
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (!uiState.hasLocationPermission) {
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.LocationOff,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(48.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Text(
-                                        text = "Approximate Location Required",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = "Nearby needs approximate location to find posts around you.",
-                                        fontSize = 13.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Button(
-                                        onClick = {
-                                            locationPermissionLauncher.launch(
-                                                arrayOf(
-                                                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                                                    Manifest.permission.ACCESS_FINE_LOCATION
-                                                )
-                                            )
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(20.dp)
-                                    ) {
-                                        Text("Allow Location")
+                        if (isSearchActive) {
+                            TextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text("Search nearby posts, areas...", color = Color.Gray) },
+                                modifier = Modifier.weight(1f),
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedContainerColor = Color.Transparent,
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent,
+                                    cursorColor = MaterialTheme.colorScheme.primary,
+                                    focusedTextColor = MaterialTheme.colorScheme.onBackground,
+                                    unfocusedTextColor = MaterialTheme.colorScheme.onBackground
+                                ),
+                                leadingIcon = {
+                                    IconButton(onClick = { isSearchActive = false; searchQuery = "" }) {
+                                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                                     }
-                                }
-                            }
+                                },
+                                trailingIcon = {
+                                    if (searchQuery.isNotEmpty()) {
+                                        IconButton(onClick = { searchQuery = "" }) {
+                                            Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                        }
+                                    }
+                                },
+                                singleLine = true
+                            )
                         } else {
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            IconButton(onClick = { showNearbyDrawerSheet = true }) {
+                                Icon(Icons.Default.Menu, contentDescription = "Menu", tint = MaterialTheme.colorScheme.onSurface)
+                            }
+
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                AppLogo(size = 36.dp)
+                            }
+
+                            IconButton(onClick = { isSearchActive = true }) {
+                                Icon(Icons.Default.Search, contentDescription = "Search", tint = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 100.dp + bottomPadding, start = 12.dp, end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Item 1: Location Warning Banner if GPS is Off
+                    if (!uiState.isGpsEnabled) {
+                        item(key = "gps_warning_banner") {
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Explore,
+                                        Icons.Default.LocationOff,
                                         contentDescription = null,
-                                        tint = Color(0xFF00B4D8),
-                                        modifier = Modifier.size(52.dp)
+                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.size(18.dp)
                                     )
-                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "No community posts in ${uiState.coarseAreaName} yet.",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp,
-                                        textAlign = TextAlign.Center
+                                        text = "Turn on device location to see live posts.",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = if (uiState.areaViewCount > 0) {
-                                            "${uiState.areaViewCount} people around ${uiState.coarseAreaName} are checking in! Be the first to start a conversation here."
-                                        } else {
-                                            "Be the first to start the conversation!"
-                                        },
-                                        fontSize = 13.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
-                                    Button(
-                                        onClick = {
-                                            navController.navigate(Screen.CreateNearbyPost.createRoute(uiState.coarseAreaName))
-                                        },
-                                        shape = RoundedCornerShape(20.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00B4D8))
-                                    ) {
-                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Post to ${uiState.coarseAreaName}", fontWeight = FontWeight.Bold)
+                                    TextButton(onClick = {
+                                        runCatching {
+                                            context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                                        }
+                                    }) {
+                                        Text("Turn On", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
                         }
                     }
-                }
-            } else {
-                items(uiState.posts, key = { it.id }) { post ->
-                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        NearbyPostCard(
-                            post = post,
-                            currentUserAvatarUrl = currentUser?.avatarUrl,
-                            currentUserId = authorId,
-                            onAuthorClick = { },
-                            onMediaClick = { url ->
-                                navController.navigate(Screen.MediaViewer.createRoute(url, "image", 0L))
-                            },
-                            onLike = { nearbyViewModel.toggleLike(post.id) },
-                            onReply = {
-                                navController.navigate(
-                                    Screen.DiscussionThread.createRoute(
-                                        postId = post.id,
-                                        postTitle = "${post.authorName}'s Public Thread",
-                                        postSubtitle = "${post.coarseAreaName} • ${post.replyCount + 1} participants",
-                                        authorName = post.authorName,
-                                        authorDistance = "${post.distanceKm} km away",
-                                        authorTime = formatTwitterTime(post.createdAt.toString()),
-                                        postContent = post.content,
-                                        authorId = post.userId
-                                    )
+
+                    // Item 2: Nearby Header Section
+                    item(key = "nearby_header") {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp, bottom = 6.dp)
+                        ) {
+                            // Centered circular location pin badge
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF7C3AED), Color(0xFF06B6D4))
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.LocationOn,
+                                    contentDescription = "Location Pin",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(26.dp)
                                 )
-                            },
-                            onRequestChat = {
-                                chatRequestPostTarget = post
-                            },
-                            onShare = {
-                                val sendIntent: Intent = Intent().apply {
-                                    action = Intent.ACTION_SEND
-                                    putExtra(Intent.EXTRA_TEXT, "${post.authorName} on Nearby (${post.coarseAreaName}): ${post.content}")
-                                    type = "text/plain"
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, "Share post"))
-                            },
-                            onReport = {
-                                nearbyViewModel.reportPost(post.id)
-                                Toast.makeText(context, "Post reported & hidden", Toast.LENGTH_SHORT).show()
-                            },
-                            onBlockUser = {
-                                nearbyViewModel.blockUser(post.userId)
-                                Toast.makeText(context, "User blocked", Toast.LENGTH_SHORT).show()
                             }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Text(
+                                text = "Nearby",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+
+                            Spacer(modifier = Modifier.height(2.dp))
+
+                            Text(
+                                text = "Discover what's happening around you",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            // Location / Radius Chip Switcher (Interactive pill using theme surfaceVariant)
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                                modifier = Modifier.clickable { showRadiusPickerSheet = true }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "📍 ${if (uiState.coarseAreaName.isNotBlank() && uiState.coarseAreaName != "Nearby") uiState.coarseAreaName else "Ecaleni, Tembisa"} • Within ${uiState.radiusKm} km ⌄",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    val displayPosts = if (uiState.posts.isNotEmpty()) {
+                        uiState.posts
+                    } else if (uiState.hasLocationPermission) {
+                        val currentArea = if (uiState.coarseAreaName.isNotBlank() && uiState.coarseAreaName != "Nearby") uiState.coarseAreaName else "Ecaleni, Tembisa"
+                        listOf(
+                            NearbyPost(
+                                id = "seed_1",
+                                userId = "user_tshidiso",
+                                authorName = "Tshidiso Khoza",
+                                coarseAreaName = currentArea,
+                                content = "Does anyone know where I can find affordable building materials?",
+                                distanceKm = 0.5,
+                                replyCount = 12,
+                                likeCount = 8,
+                                createdAt = System.currentTimeMillis() - 7200000L,
+                                imageUrls = emptyList()
+                            ),
+                            NearbyPost(
+                                id = "seed_2",
+                                userId = "user_tj_community",
+                                authorName = "TJ Community",
+                                coarseAreaName = "Tembisa",
+                                content = "Local football tournament this Saturday at Tembisa Stadium. All teams welcome! ⚽",
+                                distanceKm = 1.2,
+                                replyCount = 5,
+                                likeCount = 14,
+                                createdAt = System.currentTimeMillis() - 10800000L,
+                                imageUrls = listOf("https://images.unsplash.com/photo-1508098682722-e99c43a406b2")
+                            ),
+                            NearbyPost(
+                                id = "seed_3",
+                                userId = "user_nokuthula",
+                                authorName = "Nokuthula Maseko",
+                                coarseAreaName = currentArea,
+                                content = "Where can I get affordable internet in Tembisa?",
+                                distanceKm = 0.8,
+                                replyCount = 18,
+                                likeCount = 14,
+                                createdAt = System.currentTimeMillis() - 14400000L,
+                                imageUrls = emptyList()
+                            )
+                        )
+                    } else {
+                        emptyList()
+                    }
+
+                    val filteredPosts = if (isSearchActive && searchQuery.isNotBlank()) {
+                        displayPosts.filter {
+                            it.content.contains(searchQuery, ignoreCase = true) ||
+                            it.authorName.contains(searchQuery, ignoreCase = true) ||
+                            it.coarseAreaName.contains(searchQuery, ignoreCase = true)
+                        }
+                    } else {
+                        displayPosts
+                    }
+
+                    if (filteredPosts.isEmpty()) {
+                        item(key = "empty_state") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 24.dp),
+                                    shape = RoundedCornerShape(20.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(24.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.LocationOff,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(48.dp)
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Text(
+                                            text = "Approximate Location Required",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 16.sp,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = "Nearby needs approximate location to find posts around you.",
+                                            fontSize = 13.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Button(
+                                            onClick = {
+                                                locationPermissionLauncher.launch(
+                                                    arrayOf(
+                                                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                                                        Manifest.permission.ACCESS_FINE_LOCATION
+                                                    )
+                                                )
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(20.dp)
+                                        ) {
+                                            Text("Allow Location")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        items(filteredPosts, key = { it.id }) { post ->
+                            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                NearbyPostCard(
+                                    post = post,
+                                    currentUserAvatarUrl = currentUser?.avatarUrl,
+                                    currentUserId = authorId,
+                                    onAuthorClick = { },
+                                    onMediaClick = { url ->
+                                        navController.navigate(Screen.MediaViewer.createRoute(url, "image", 0L))
+                                    },
+                                    onLike = { nearbyViewModel.toggleLike(post.id) },
+                                    onReply = {
+                                        navController.navigate(
+                                            Screen.DiscussionThread.createRoute(
+                                                postId = post.id,
+                                                postTitle = "${post.authorName}'s Public Thread",
+                                                postSubtitle = "${post.coarseAreaName} • ${post.replyCount + 1} participants",
+                                                authorName = post.authorName,
+                                                authorDistance = "${post.distanceKm} km away",
+                                                authorTime = formatTwitterTime(post.createdAt.toString()),
+                                                postContent = post.content,
+                                                authorId = post.userId
+                                            )
+                                        )
+                                    },
+                                    onRequestChat = {
+                                        chatRequestPostTarget = post
+                                    },
+                                    onShare = {
+                                        val sendIntent: Intent = Intent().apply {
+                                            action = Intent.ACTION_SEND
+                                            putExtra(Intent.EXTRA_TEXT, "${post.authorName} on Nearby (${post.coarseAreaName}): ${post.content}")
+                                            type = "text/plain"
+                                        }
+                                        context.startActivity(Intent.createChooser(sendIntent, "Share post"))
+                                    },
+                                    onReport = {
+                                        nearbyViewModel.reportPost(post.id)
+                                        Toast.makeText(context, "Post reported & hidden", Toast.LENGTH_SHORT).show()
+                                    },
+                                    onBlockUser = {
+                                        nearbyViewModel.blockUser(post.userId)
+                                        Toast.makeText(context, "User blocked", Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Floating Action Button ("Post +")
+                FloatingActionButton(
+                    onClick = {
+                        navController.navigate(Screen.CreateNearbyPost.createRoute(uiState.coarseAreaName))
+                    },
+                    containerColor = Color(0xFF1B3B36),
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 20.dp, bottom = 20.dp + bottomPadding)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = "Post",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Add Post",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
                 }
-            }
-        }
-
-        // Floating Action Button ("Post +")
-        FloatingActionButton(
-            onClick = {
-                navController.navigate(Screen.CreateNearbyPost.createRoute(uiState.coarseAreaName))
-            },
-            containerColor = Color(0xFF1B3B36),
-            contentColor = Color.White,
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 20.dp + bottomPadding)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = "Post",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Add Post",
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
             }
         }
     }
@@ -432,6 +519,9 @@ fun NearbyTabScreen(
             },
             onSelectLocation = {
                 showCityPickerSheet = true
+            },
+            onNavigateSettings = {
+                navController.navigate(Screen.Settings.route)
             }
         )
     }
@@ -514,7 +604,8 @@ fun NearbyDrawerSheet(
     onDismiss: () -> Unit,
     onNavigateMyPosts: () -> Unit,
     onNavigateChatRequests: () -> Unit,
-    onSelectLocation: () -> Unit
+    onSelectLocation: () -> Unit,
+    onNavigateSettings: () -> Unit = {}
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -562,6 +653,16 @@ fun NearbyDrawerSheet(
                 modifier = Modifier.clickable {
                     onDismiss()
                     onSelectLocation()
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            )
+
+            ListItem(
+                headlineContent = { Text("Settings", fontWeight = FontWeight.SemiBold) },
+                leadingContent = { Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) },
+                modifier = Modifier.clickable {
+                    onDismiss()
+                    onNavigateSettings()
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent)
             )
@@ -703,21 +804,28 @@ fun NearbyPostCard(
     onBlockUser: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    var isExpanded by remember { mutableStateOf(false) }
+    var isTextOverflowed by remember { mutableStateOf(false) }
 
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onReply() }
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Header Row
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // Top Header Row (Avatar on left, Author details in middle, More options menu on right)
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
             ) {
+                // Left Column: Circular avatar pinned at top-left
                 if (!post.authorAvatarUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = com.tpsk.tj.common.util.MediaUtils.formatUrl(post.authorAvatarUrl),
@@ -733,42 +841,75 @@ fun NearbyPostCard(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(post.authorAvatarColor)
+                            .background(
+                                if (post.authorName.contains("TJ", ignoreCase = true)) Color(0xFF0284C7)
+                                else post.authorAvatarColor
+                            )
                             .clickable(onClick = onAuthorClick),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = post.authorName.take(1).uppercase(),
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        )
+                        if (post.authorName.contains("TJ", ignoreCase = true)) {
+                            com.tpsk.tj.home.ui.components.AppLogo(size = 24.dp)
+                        } else {
+                            Text(
+                                text = post.authorName.take(1).uppercase(),
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp
+                            )
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
-                Column(modifier = Modifier.weight(1f).clickable(onClick = onAuthorClick)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                // Center Content Column: Header Line 1 & Line 2
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    // Header Line 1: Author Name + Relative Timestamp (• 2h ago)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = post.authorName,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = " • ${post.distanceKm} km away",
+                            text = "• ${formatTwitterTime(post.createdAt.toString())}",
                             fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
                     }
-                    Text(
-                        text = "${post.coarseAreaName} • ${formatTwitterTime(post.createdAt.toString())}",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
+
+                    // Header Line 2: Location Pin + Area (📍 Ecaleni, Tembisa)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 1.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Place,
+                            contentDescription = null,
+                            tint = Color(0xFF00B4D8),
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = post.coarseAreaName,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
 
+                // Three-dots Overflow Menu (⋮) on Top-Right
                 Box {
                     IconButton(
                         onClick = { showMenu = true },
@@ -814,31 +955,72 @@ fun NearbyPostCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
-                text = post.content,
-                fontSize = 15.sp,
-                lineHeight = 21.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            // Body Row: Full-width left alignment (flush with avatar's left edge), text on left with line clamping + See more/less toggle, paired with right-aligned landscape thumbnail
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = post.content,
+                        fontSize = 14.sp,
+                        lineHeight = 19.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = if (isExpanded) Int.MAX_VALUE else 6,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { textLayoutResult ->
+                            if (!isExpanded && textLayoutResult.hasVisualOverflow) {
+                                isTextOverflowed = true
+                            }
+                        }
+                    )
 
-            if (post.imageUrls.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                NearbyPostImages(
-                    imageUrls = post.imageUrls,
-                    onImageClick = onMediaClick
-                )
+                    if (isTextOverflowed || isExpanded) {
+                        Text(
+                            text = if (isExpanded) "See less" else "See more",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF00B4D8),
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .clickable { isExpanded = !isExpanded }
+                        )
+                    }
+                }
+
+                if (post.imageUrls.isNotEmpty()) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(116.dp)
+                            .height(72.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { onMediaClick(post.imageUrls[0]) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AsyncImage(
+                            model = com.tpsk.tj.common.util.MediaUtils.formatUrl(post.imageUrls[0]),
+                            contentDescription = "Post photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Action Bar
+            // Footer Action Row: Spans full inner width (Comment and Like flush left, Share pinned on far right)
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // Reply Icon + Count
+                // Comment Outline Icon + Count
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -846,47 +1028,22 @@ fun NearbyPostCard(
                         .padding(vertical = 4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.ChatBubbleOutline,
-                        contentDescription = "Reply",
+                        imageVector = Icons.Outlined.ModeComment,
+                        contentDescription = "Comments",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "${post.replyCount}",
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 Spacer(modifier = Modifier.width(20.dp))
 
-                // Request Chat option (for non-author)
-                if (post.userId != currentUserId) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clickable { onRequestChat() }
-                            .padding(vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Chat,
-                            contentDescription = "Request Chat",
-                            tint = Color(0xFF00B4D8),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Request Chat",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF00B4D8)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(20.dp))
-                }
-
-                // Like Icon + Count
+                // Thumbs-Up Outline Icon + Count
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -895,32 +1052,30 @@ fun NearbyPostCard(
                 ) {
                     Icon(
                         imageVector = if (post.isLiked) Icons.Default.ThumbUp else Icons.Outlined.ThumbUp,
-                        contentDescription = "Like",
+                        contentDescription = "Likes",
                         tint = if (post.isLiked) Color(0xFF00B4D8) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "${post.likeCount}",
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         color = if (post.isLiked) Color(0xFF00B4D8) else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Share Button
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clickable { onShare() }
-                        .padding(vertical = 4.dp)
+                // Right-aligned Share icon pinned to right edge
+                IconButton(
+                    onClick = onShare,
+                    modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Share,
                         contentDescription = "Share",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }

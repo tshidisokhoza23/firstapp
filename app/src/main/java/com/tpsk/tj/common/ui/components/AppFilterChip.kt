@@ -5,7 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tpsk.tj.common.ui.theme.LocalIsDarkTheme
@@ -28,7 +31,9 @@ fun AppFilterChip(
     text: String,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 10.dp,
+    fontSize: TextUnit = 12.sp
 ) {
     val isDark = LocalIsDarkTheme.current
 
@@ -38,7 +43,7 @@ fun AppFilterChip(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = CircleShape,
         color = if (isSelected) Color.Transparent else unselectedBg,
         border = BorderStroke(1.dp, if (isSelected) Color.Transparent else unselectedBorder),
         modifier = modifier.height(32.dp)
@@ -46,17 +51,20 @@ fun AppFilterChip(
         Box(
             modifier = Modifier
                 .then(
-                    if (isSelected) Modifier.background(DefaultChipActiveGradient, RoundedCornerShape(16.dp))
+                    if (isSelected) Modifier.background(DefaultChipActiveGradient, CircleShape)
                     else Modifier
                 )
-                .padding(horizontal = 14.dp, vertical = 4.dp),
+                .padding(horizontal = horizontalPadding, vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = text,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (isSelected) Color.White else unselectedTextColor
+                fontSize = fontSize,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isSelected) Color.White else unselectedTextColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

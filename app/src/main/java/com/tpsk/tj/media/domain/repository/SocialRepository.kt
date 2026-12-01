@@ -34,6 +34,7 @@ interface SocialRepository {
     fun unfollowUser(userId: String): Flow<Resource<Boolean>>
     fun getTrendingTopics(): Flow<Resource<List<TrendingTopic>>>
     fun getSuggestedUsers(): Flow<Resource<List<Contact>>>
+    fun dismissSuggestion(userId: String): Flow<Resource<Boolean>>
     fun viewPost(postId: String): Flow<Resource<Boolean>>
     fun sharePost(postId: String): Flow<Resource<Boolean>>
     fun trackAdRevenue(postId: String, revenue: Double, adUnitId: String): Flow<Resource<Boolean>>

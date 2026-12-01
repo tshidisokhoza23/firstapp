@@ -42,6 +42,7 @@ fun ShortsTabScreen(
     bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     mediaViewModel: MediaViewModel = hiltViewModel(),
     userViewModel: UserViewModel = hiltViewModel(),
+    mainViewModel: com.tpsk.tj.home.ui.viewmodel.MainViewModel = hiltViewModel(),
     onDirectMessagesClick: () -> Unit = {},
     initialShortId: String? = null
 ) {
@@ -156,9 +157,38 @@ fun ShortsTabScreen(
         }
 
         ShortsTopOverlay(
-            onBackClick = { navController.popBackStack() },
+            onBackClick = {
+                if (initialShortId != null && initialShortId.isNotBlank()) {
+                    navController.popBackStack()
+                } else if (mainViewModel.popTabHistory()) {
+                    val newIndex = mainViewModel.selectedBottomItem.value
+                    val newItem = com.tpsk.tj.ui.navigation.BottomNavItem.fromIndex(newIndex)
+                    val tabRouteName = when (newItem) {
+                        com.tpsk.tj.ui.navigation.BottomNavItem.Social -> "social"
+                        com.tpsk.tj.ui.navigation.BottomNavItem.Nearby -> "nearby"
+                        com.tpsk.tj.ui.navigation.BottomNavItem.News -> "news"
+                        com.tpsk.tj.ui.navigation.BottomNavItem.Jobs -> "jobs"
+                        com.tpsk.tj.ui.navigation.BottomNavItem.Mingle -> "mingle"
+                        com.tpsk.tj.ui.navigation.BottomNavItem.Stream -> "stream"
+                        com.tpsk.tj.ui.navigation.BottomNavItem.Ride -> "ride"
+                        else -> "home"
+                    }
+                    navController.navigate(com.tpsk.tj.ui.navigation.Screen.Main.createRoute(tab = tabRouteName)) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                } else {
+                    mainViewModel.setSelectedBottomItem(com.tpsk.tj.ui.navigation.BottomNavItem.Social.index)
+                    navController.navigate(com.tpsk.tj.ui.navigation.Screen.Main.createRoute(tab = "social")) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            },
             onSearchClick = { isSearchActive = true },
-            showBack = initialShortId != null
+            showBack = true
         )
 
         if (isSearchActive) {

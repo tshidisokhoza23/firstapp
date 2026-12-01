@@ -734,7 +734,7 @@ fun VerticalFeedPostCard(
                         .padding(vertical = 8.dp, horizontal = contentPadding)
                         .horizontalScroll(actionScrollState),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (post.isContest && displayPost.type != PostType.JOB) {
                         com.tpsk.tj.ui.screens.contest.ContestVoteButton(
@@ -836,7 +836,7 @@ private fun PostPill(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable { onClick() }
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
         if (icon != null) {
             Icon(
